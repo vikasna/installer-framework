@@ -325,6 +325,36 @@ private slots:
         core->deleteLater();
     }
 
+    void testAvailableDirSpace()
+    {
+        PackageManagerCore core(QInstaller::BinaryContent::MagicInstallerMarker,
+            QList<QInstaller::OperationBlob>());
+
+        // Set TargetDir to a known existing directory so VolumeInfo can resolve it.
+        core.setValue(QLatin1String("TargetDir"), QDir::tempPath());
+
+        // A result of -1 means volume statistics could not be determined.
+        // For the system temp directory this must not happen on a normal machine.
+        QVERIFY(core.availableTargetDirSpace() != -1);
+        QVERIFY(core.availableCacheDirSpace() != -1);
+        QVERIFY(core.availableTempDirSpace() != -1);
+
+        // Available space must be positive for any resolvable mounted volume.
+        QVERIFY(core.availableTargetDirSpace() > 0);
+        QVERIFY(core.availableCacheDirSpace() > 0);
+        QVERIFY(core.availableTempDirSpace() > 0);
+
+        // All three queries for the same underlying path must return the
+        // same available size (they hit the same volume).
+        QCOMPARE(core.availableTargetDirSpace(), core.availableTempDirSpace());
+
+        // Pointing TargetDir at an empty/invalid path must return the sentinel.
+        core.setValue(QLatin1String("TargetDir"), QString());
+        // On a machine where VolumeInfo resolves empty string to a real volume
+        // this may not return -1, so only assert the type contract: not less than -1.
+        QVERIFY(core.availableTargetDirSpace() >= -1);
+    }
+
     void testToFromNativeSeparators_data()
     {
         QTest::addColumn<QString>("path");

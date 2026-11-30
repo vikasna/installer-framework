@@ -865,6 +865,60 @@ quint64 PackageManagerCore::requiredTemporaryDiskSpace() const
 }
 
 /*!
+    \sa {installer::availableTargetDirSpace}{installer.availableTargetDirSpace}
+    \sa availableCacheDirSpace(), availableTempDirSpace()
+
+    Returns -1 if volume statistics could not be determined.
+*/
+qint64 PackageManagerCore::availableTargetDirSpace() const
+{
+    const VolumeInfo volume = VolumeInfo::fromPath(value(scTargetDir));
+    if (volume.size() == 0 && volume.availableSize() == 0) {
+        qWarning() << "Cannot determine available space for target directory. "
+                      "Volume descriptor:" << volume.volumeDescriptor()
+                   << "Mount path:" << volume.mountPath();
+        return -1;
+    }
+    return static_cast<qint64>(volume.availableSize());
+}
+
+/*!
+    \sa {installer::availableCacheDirSpace}{installer.availableCacheDirSpace}
+    \sa availableTargetDirSpace(), availableTempDirSpace()
+
+    Returns -1 if volume statistics could not be determined.
+*/
+qint64 PackageManagerCore::availableCacheDirSpace() const
+{
+    const VolumeInfo volume = VolumeInfo::fromPath(settings().localCachePath());
+    if (volume.size() == 0 && volume.availableSize() == 0) {
+        qWarning() << "Cannot determine available space for cache directory. "
+                      "Volume descriptor:" << volume.volumeDescriptor()
+                   << "Mount path:" << volume.mountPath();
+        return -1;
+    }
+    return static_cast<qint64>(volume.availableSize());
+}
+
+/*!
+    \sa {installer::availableTempDirSpace}{installer.availableTempDirSpace}
+    \sa availableTargetDirSpace(), availableCacheDirSpace()
+
+    Returns -1 if volume statistics could not be determined.
+*/
+qint64 PackageManagerCore::availableTempDirSpace() const
+{
+    const VolumeInfo volume = VolumeInfo::fromPath(QDir::tempPath());
+    if (volume.size() == 0 && volume.availableSize() == 0) {
+        qWarning() << "Cannot determine available space for temporary directory. "
+                      "Volume descriptor:" << volume.volumeDescriptor()
+                   << "Mount path:" << volume.mountPath();
+        return -1;
+    }
+    return static_cast<qint64>(volume.availableSize());
+}
+
+/*!
     Returns the number of archives that will be downloaded.
 
     \a partProgressSize is reserved for the download progress.
@@ -3382,7 +3436,7 @@ bool PackageManagerCore::checkAvailableSpace()
 
         // at the moment there is no better way to check this
         if (targetVolume.size() == 0 && installVolumeAvailableSize == 0) {
-            qDebug().nospace() << "Cannot determine available space on device. "
+            qWarning().nospace() << "Cannot determine available space on device. "
                                   "Volume descriptor: " << targetVolume.volumeDescriptor()
                                << ", Mount path: " << targetVolume.mountPath() << ". Continue silently.";
             emit availableSpaceChanged(SpaceInfo::SpaceAvailable);
@@ -3451,6 +3505,8 @@ bool PackageManagerCore::checkAvailableSpace()
             ? tr("Created installer will use %1 of disk space.")
             : tr("Installation will use %1 of disk space."))
         .arg(humanReadableSize(requiredDiskSpace()))).simplified();
+
+    qCDebug(QInstaller::lcInstallerInstallLog) << "Available space message:" << m_availableSpaceMessage;
 
     emit availableSpaceChanged(SpaceInfo::SpaceAvailable);
     return true;
