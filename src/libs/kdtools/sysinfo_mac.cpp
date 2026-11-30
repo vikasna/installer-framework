@@ -34,6 +34,7 @@
 #include <sys/sysctl.h>
 #include <sys/types.h>
 
+#include <QtCore/QDebug>
 #include <QtCore/QList>
 
 namespace KDUpdater {
@@ -57,7 +58,9 @@ QList<VolumeInfo> mountedVolumes()
     while (FSGetVolumeInfo(kFSInvalidVolumeRefNum, ++i, &volume, kFSVolInfoFSInfo, &info, &volName, &ref) == 0) {
         UInt8 path[PATH_MAX + 1];
         if (FSRefMakePath(&ref, path, PATH_MAX) == 0) {
-            FSGetVolumeInfo(volume, 0, 0, kFSVolInfoSizes, &info, 0, 0);
+            OSErr sizeErr = FSGetVolumeInfo(volume, 0, 0, kFSVolInfoSizes, &info, 0, 0);
+            if (sizeErr != noErr)
+                qWarning("Cannot get volume size information for volume ref %d: OSErr %d", (int)volume, (int)sizeErr);
 
             VolumeInfo v;
             v.setSize(quint64(info.totalBytes));

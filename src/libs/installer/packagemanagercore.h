@@ -352,6 +352,10 @@ public:
     Q_INVOKABLE qint64 requiredDiskSpace() const;
     Q_INVOKABLE quint64 requiredTemporaryDiskSpace() const;
 
+    Q_INVOKABLE qint64 availableTargetDirSpace() const;
+    Q_INVOKABLE qint64 availableCacheDirSpace() const;
+    Q_INVOKABLE qint64 availableTempDirSpace() const;
+
     Q_INVOKABLE bool isProcessRunning(const QString &name) const;
     Q_INVOKABLE bool killProcess(const QString &absoluteFilePath, int timeout = 30000) const;
     Q_INVOKABLE void setAllowedRunningProcesses(const QStringList &processes);

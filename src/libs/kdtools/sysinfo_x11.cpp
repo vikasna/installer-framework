@@ -28,6 +28,9 @@
 
 #include "sysinfo.h"
 
+#include <cerrno>
+#include <cstring>
+
 #include <sys/utsname.h>
 #include <sys/statvfs.h>
 
@@ -106,6 +109,14 @@ QList<VolumeInfo> mountedVolumes()
         v.setVolumeDescriptor(parts.at(0));
         v.setFileSystemType(parts.value(2));
 
+        struct statvfs data;
+        if (statvfs(qPrintable(v.mountPath() + QLatin1String("/.")), &data) == 0) {
+            v.setSize(quint64(static_cast<quint64>(data.f_blocks) * data.f_bsize));
+            v.setAvailableSize(quint64(static_cast<quint64>(data.f_bavail) * data.f_bsize));
+        } else {
+            qWarning("Cannot get volume size information for %s: %s",
+                qPrintable(v.mountPath()), strerror(errno));
+        }
         result.append(v);
     }
     return result;
@@ -120,6 +131,9 @@ void populateVolumeSize(VolumeInfo &info)
     if (statvfs(qPrintable(info.mountPath() + QLatin1String("/.")), &data) == 0) {
         info.setSize(quint64(static_cast<quint64>(data.f_blocks) * data.f_bsize));
         info.setAvailableSize(quint64(static_cast<quint64>(data.f_bavail) * data.f_bsize));
+    } else {
+        qWarning("Cannot get volume size information for %s: %s",
+            qPrintable(info.mountPath()), strerror(errno));
     }
 }
 

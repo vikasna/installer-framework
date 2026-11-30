@@ -60,6 +60,9 @@ VolumeInfo updateVolumeSizeInformation(const VolumeInfo &info)
     if (GetDiskFreeSpaceExA(qPrintable(info.volumeDescriptor()), &freeBytesPerUser, &bytesTotal, nullptr)) {
         update.setSize(bytesTotal.QuadPart);
         update.setAvailableSize(freeBytesPerUser.QuadPart);
+    } else {
+        qWarning() << "Cannot get volume size information for" << info.volumeDescriptor()
+                   << "- GetDiskFreeSpaceExA error:" << GetLastError();
     }
     return update;
 }
@@ -137,6 +140,8 @@ QList<VolumeInfo> mountedVolumes()
             tmp += localVolumeInfosFromMountPoints(volumeGUID);
         }
         FindVolumeClose(handle);
+    } else {
+        qWarning() << "Cannot enumerate volumes - FindFirstVolume error:" << GetLastError();
     }
     tmp += networkVolumeInfosFromMountPoints();
 
