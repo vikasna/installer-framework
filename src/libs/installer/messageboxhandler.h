@@ -77,7 +77,8 @@ public:
 
     static QMessageBox::StandardButton warning(QWidget *parent, const QString &identifier,
         const QString &title, const QString &text, QMessageBox::StandardButtons buttons = QMessageBox::Ok,
-        QMessageBox::StandardButton button = QMessageBox::NoButton);
+        QMessageBox::StandardButton button = QMessageBox::NoButton,
+        const QHash<QMessageBox::StandardButton, QString> &buttonTexts = {});
 
     Q_INVOKABLE int critical(const QString &identifier, const QString &title, const QString &text,
         int buttons = QMessageBox::Ok, int button = QMessageBox::NoButton);
@@ -106,7 +107,8 @@ private:
     QMessageBox::StandardButton showMessageBox(MessageType messageType, QWidget *parent,
         const QString &identifier, const QString &title, const QString &text,
         QMessageBox::StandardButtons buttons = QMessageBox::Ok,
-        const QMessageBox::StandardButton defaultButton = QMessageBox::NoButton);
+        const QMessageBox::StandardButton defaultButton = QMessageBox::NoButton,
+        const QHash<QMessageBox::StandardButton, QString> &buttonTexts = {});
     bool askAnswerFromUser(QMessageBox::StandardButton &selectedButton,
                            QMessageBox::StandardButtons &availableButtons) const;
     QString availableAnswerOptions(const QFlags<QMessageBox::StandardButton> &flags) const;

@@ -1046,28 +1046,38 @@ void PackageManagerGui::cancelButtonClicked()
         QDialog::reject(); return;
     }
 
-    QString question;
-    bool interrupt = false;
     PackageManagerPage *const page = qobject_cast<PackageManagerPage*> (currentPage());
-    if (page && page->isInterruptible()
+    const bool interrupt = page && page->isInterruptible()
         && m_core->status() != PackageManagerCore::Canceled
-        && m_core->status() != PackageManagerCore::Failure) {
-            interrupt = true;
-            question = tr("Do you want to cancel the installation process?");
-            if (m_core->isUninstaller())
-                question = tr("Do you want to cancel the removal process?");
-    } else {
-        question = tr("Do you want to quit the installer application?");
-        if (m_core->isUninstaller())
-            question = tr("Do you want to quit the uninstaller application?");
-        if (m_core->isMaintainer())
-            question = tr("Do you want to quit the maintenance application?");
+        && m_core->status() != PackageManagerCore::Failure;
+
+    // The wording depends on what is running, not on which page is showing, so the installer
+    // shows the same dialog on every page.
+    QString question = tr("Closing this window will cancel the installation. "
+                          "Are you sure you want to close it?");
+    QString keepText = tr("Keep Installing");
+    if (m_core->isUninstaller()) {
+        question = interrupt ? tr("Closing this window will cancel the removal. "
+                                  "Are you sure you want to close it?")
+                             : tr("Closing this window will quit the uninstaller. "
+                                  "Are you sure you want to close it?");
+        keepText = interrupt ? tr("Keep Removing") : tr("Continue");
+    } else if (m_core->isMaintainer()) {
+        question = interrupt ? tr("Closing this window will cancel the current operation. "
+                                  "Are you sure you want to close it?")
+                             : tr("Closing this window will quit the maintenance tool. "
+                                  "Are you sure you want to close it?");
+        keepText = interrupt ? tr("Keep Going") : tr("Continue");
     }
 
+    const QHash<QMessageBox::StandardButton, QString> buttonTexts = {
+        { QMessageBox::Yes, tr("Close Window") },
+        { QMessageBox::No, keepText }
+    };
     const QMessageBox::StandardButton button =
-        MessageBoxHandler::question(MessageBoxHandler::currentBestSuitParent(),
-        QLatin1String("cancelInstallation"), tr("%1 Question").arg(m_core->value(scTitle)), question,
-        QMessageBox::Yes | QMessageBox::No);
+        MessageBoxHandler::warning(MessageBoxHandler::currentBestSuitParent(),
+        QLatin1String("cancelInstallation"), tr("Warning"), question,
+        QMessageBox::Yes | QMessageBox::No, QMessageBox::No, buttonTexts);
 
     if (button == QMessageBox::Yes) {
         if (interrupt)

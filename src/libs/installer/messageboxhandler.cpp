@@ -263,12 +263,15 @@ QMessageBox::StandardButton MessageBoxHandler::question(QWidget *parent, const Q
 
     Returns the identity of the standard button that was clicked. However, if \key Esc was pressed,
     returns the escape button.
+
+    \a buttonTexts optionally overrides the label shown on the given standard buttons.
 */
 QMessageBox::StandardButton MessageBoxHandler::warning(QWidget *parent, const QString &identifier,
     const QString &title, const QString &text, QMessageBox::StandardButtons buttons,
-    QMessageBox::StandardButton button)
+    QMessageBox::StandardButton button, const QHash<QMessageBox::StandardButton, QString> &buttonTexts)
 {
-    return instance()->showMessageBox(warningType, parent, identifier, title, text, buttons, button);
+    return instance()->showMessageBox(warningType, parent, identifier, title, text, buttons, button,
+        buttonTexts);
 }
 
 // -- invokable
@@ -365,7 +368,7 @@ QMessageBox::StandardButton MessageBoxHandler::autoReply(QMessageBox::StandardBu
 
 static QMessageBox::StandardButton showNewMessageBox(QWidget *parent, QMessageBox::Icon icon,
     const QString &title, const QString &text, QMessageBox::StandardButtons buttons,
-    QMessageBox::StandardButton defaultButton)
+    QMessageBox::StandardButton defaultButton, const QHash<QMessageBox::StandardButton, QString> &buttonTexts)
 {
     QMessageBox msgBox(icon, title, text, QMessageBox::NoButton, parent);
     msgBox.setTextInteractionFlags(Qt::TextBrowserInteraction);
@@ -381,6 +384,9 @@ static QMessageBox::StandardButton showNewMessageBox(QWidget *parent, QMessageBo
         if (!sb)
             continue;
         QPushButton *button = msgBox.addButton((QMessageBox::StandardButton)sb);
+        const auto customText = buttonTexts.constFind(static_cast<QMessageBox::StandardButton>(sb));
+        if (customText != buttonTexts.constEnd())
+            button->setText(customText.value());
         // Choose the first accept role as the default
         if (msgBox.defaultButton())
             continue;
@@ -400,7 +406,7 @@ static QMessageBox::StandardButton showNewMessageBox(QWidget *parent, QMessageBo
 
 QMessageBox::StandardButton MessageBoxHandler::showMessageBox(MessageType messageType, QWidget *parent,
     const QString &identifier, const QString &title, const QString &text, QMessageBox::StandardButtons buttons,
-    const QMessageBox::StandardButton defaultButton)
+    const QMessageBox::StandardButton defaultButton, const QHash<QMessageBox::StandardButton, QString> &buttonTexts)
 {
     QString availableAnswers = availableAnswerOptions(buttons);
     qCDebug(QInstaller::lcInstallerInstallLog).noquote() << identifier << ":" << title << ":" << text
@@ -447,13 +453,13 @@ QMessageBox::StandardButton MessageBoxHandler::showMessageBox(MessageType messag
     if (m_defaultAction == AskUser) {
         switch (messageType) {
             case criticalType:
-                return showNewMessageBox(parent, QMessageBox::Critical, title, text, buttons, defaultButton);
+                return showNewMessageBox(parent, QMessageBox::Critical, title, text, buttons, defaultButton, buttonTexts);
             case informationType:
-                return showNewMessageBox(parent, QMessageBox::Information, title, text, buttons, defaultButton);
+                return showNewMessageBox(parent, QMessageBox::Information, title, text, buttons, defaultButton, buttonTexts);
             case questionType:
-                return showNewMessageBox(parent, QMessageBox::Question, title, text, buttons, defaultButton);
+                return showNewMessageBox(parent, QMessageBox::Question, title, text, buttons, defaultButton, buttonTexts);
             case warningType:
-                return showNewMessageBox(parent, QMessageBox::Warning, title, text, buttons, defaultButton);
+                return showNewMessageBox(parent, QMessageBox::Warning, title, text, buttons, defaultButton, buttonTexts);
         }
     } else {
         return autoReply(buttons);
