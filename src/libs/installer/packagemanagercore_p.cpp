@@ -2976,7 +2976,11 @@ void PackageManagerCorePrivate::registerMaintenanceTool()
     
     // Create the full display name
     QString displayName(productName);
-    if (!installedComponents.isEmpty()) {
+    // Special case: single component whose display name equals the product name
+    // - the component suffix adds no information, so omit it.
+    const bool singleComponentMatchesProduct = (installedComponents.size() == 1
+        && installedComponents.first() == productName);
+    if (!installedComponents.isEmpty() && !singleComponentMatchesProduct) {
         const QString componentList = installedComponents.join(QLatin1String(", "));
         // Check length and truncate if needed
         if (componentList.length() > 197) { // 197 to account for " (...)" format
