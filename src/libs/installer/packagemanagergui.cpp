@@ -3169,7 +3169,6 @@ void FinishedPage::entering()
         if (QAbstractButton *cancel = gui()->button(QWizard::CancelButton)) {
             m_commitButton = cancel;
             cancel->setEnabled(true);
-            cancel->setVisible(true);
             // we don't use the usual FinishButton so we need to connect the misused CancelButton
             connect(cancel, &QAbstractButton::clicked, gui(), &PackageManagerGui::finishButtonClicked);
             connect(cancel, &QAbstractButton::clicked, packageManagerCore(), &PackageManagerCore::finishButtonClicked);
@@ -3180,7 +3179,6 @@ void FinishedPage::entering()
                     this, &FinishedPage::cleanupChangedConnects);
         }
         setButtonText(QWizard::CommitButton, tr("Restart"));
-        setButtonText(QWizard::CancelButton, gui()->defaultButtonText(QWizard::FinishButton));
     } else {
         if (packageManagerCore()->isInstaller()) {
             m_commitButton = wizard()->button(QWizard::FinishButton);
