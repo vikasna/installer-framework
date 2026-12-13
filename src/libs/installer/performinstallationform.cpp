@@ -168,8 +168,12 @@ void PerformInstallationForm::setupUi(QWidget *widget)
     m_detailsBrowser->setWordWrapMode(QTextOption::NoWrap);
     m_detailsBrowser->setObjectName(QLatin1String("DetailsBrowser"));
     m_detailsBrowser->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);
-    m_detailsBrowser->setMinimumHeight(60);
-    m_detailsBrowser->setMaximumHeight(60);
+    m_detailsBrowser->setMinimumHeight(120);
+    m_detailsBrowser->setMaximumHeight(120);
+    QFont detailsFont(QLatin1String("Segoe UI"), 10);
+    detailsFont.setItalic(true);
+    m_detailsBrowser->setFont(detailsFont);
+    m_detailsBrowser->setStyleSheet(QLatin1String("QTextEdit#DetailsBrowser { color: #858DA8; }"));
     bottomLayout->addWidget(m_detailsBrowser);
 
     bottomLayout->setStretch(1, 10);
