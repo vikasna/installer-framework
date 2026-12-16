@@ -83,6 +83,10 @@
 #include <QFileDialog>
 #include <QGroupBox>
 #include <QScreen>
+#include <QIcon>
+#include <QPainter>
+#include <QPixmap>
+#include <QPolygonF>
 
 #ifdef Q_OS_WIN
 # include <qt_windows.h>
@@ -94,6 +98,63 @@
 
 using namespace KDUpdater;
 using namespace QInstaller;
+
+namespace {
+
+enum PageMarker { MarkerCompleted, MarkerCurrent, MarkerUpcoming };
+
+// Draws a page list marker at runtime so it stays sharp on any DPI and needs no image assets.
+QIcon pageMarkerIcon(PageMarker marker, const QColor &color, int size, qreal devicePixelRatio)
+{
+    QPixmap pixmap(qRound(size * devicePixelRatio), qRound(size * devicePixelRatio));
+    pixmap.setDevicePixelRatio(devicePixelRatio);
+    pixmap.fill(Qt::transparent);
+
+    const qreal penWidth = 2.0;
+    const QRectF bounds(0, 0, size, size);
+    const QRectF ring = bounds.adjusted(penWidth / 2, penWidth / 2, -penWidth / 2, -penWidth / 2);
+
+    QPainter p(&pixmap);
+    p.setRenderHint(QPainter::Antialiasing);
+    switch (marker) {
+    case MarkerCompleted: {
+        p.setPen(Qt::NoPen);
+        p.setBrush(color);
+        p.drawEllipse(ring);
+        // Cut the check mark out of the disc so it shows whatever background is behind it.
+        p.setCompositionMode(QPainter::CompositionMode_Clear);
+        p.setPen(QPen(Qt::black, penWidth, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+        p.setBrush(Qt::NoBrush);
+        p.drawPolyline(QPolygonF() << QPointF(size * 0.30, size * 0.52)
+                                   << QPointF(size * 0.44, size * 0.66)
+                                   << QPointF(size * 0.72, size * 0.36));
+        break;
+    }
+    case MarkerCurrent: {
+        p.setPen(QPen(color, penWidth));
+        p.setBrush(Qt::NoBrush);
+        p.drawEllipse(ring);
+        p.setPen(Qt::NoPen);
+        p.setBrush(color);
+        p.drawEllipse(bounds.center(), size * 0.2, size * 0.2);
+        break;
+    }
+    case MarkerUpcoming:
+        p.setPen(QPen(color, penWidth));
+        p.setBrush(Qt::NoBrush);
+        p.drawEllipse(ring);
+        break;
+    }
+    p.end();
+
+    // Non-current rows are disabled; give Disabled mode the same pixmap so Qt does not grey it.
+    QIcon icon;
+    icon.addPixmap(pixmap, QIcon::Normal);
+    icon.addPixmap(pixmap, QIcon::Disabled);
+    return icon;
+}
+
+} // namespace
 
 
 class DynamicInstallerPage : public PackageManagerPage
@@ -405,6 +466,11 @@ PackageManagerGui::PackageManagerGui(PackageManagerCore *core, QWidget *parent)
         m_pageListWidget->setSelectionMode(QAbstractItemView::NoSelection);
         m_pageListWidget->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
         m_pageListWidget->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+        // View-only list that follows the current page via scrollToItem(); a scrollbar would only
+        // steal width from the titles.
+        m_pageListWidget->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+        m_pageListWidget->setIconSize(QSize(16, 16)); // overridable via qproperty-iconSize in QSS
+        m_pageListWidget->setSpacing(2); // gap between rows, overridable via qproperty-spacing in QSS
 
         QVBoxLayout *sideWidgetLayout = new QVBoxLayout(sideWidget);
         sideWidgetLayout->setContentsMargins(0, 0, 0, 0);
@@ -506,6 +572,14 @@ void PackageManagerGui::updatePageListWidget()
     static const QRegularExpression regExp1 {QLatin1String("(.)([A-Z][a-z]+)")};
     static const QRegularExpression regExp2 {QLatin1String("([a-z0-9])([A-Z])")};
 
+    // Polish first so a style sheet's color/iconSize are already applied when we read them.
+    m_pageListWidget->ensurePolished();
+    const QColor markerColor = m_pageListWidget->palette().color(QPalette::Text);
+    QColor dimmedMarkerColor = markerColor;
+    dimmedMarkerColor.setAlphaF(0.7);
+    const int markerSize = m_pageListWidget->iconSize().height();
+    const qreal dpr = m_pageListWidget->devicePixelRatioF();
+
     m_pageListWidget->clear();
     foreach (int id, pageIds()) {
         PackageManagerPage *page = qobject_cast<PackageManagerPage *>(pageById(id));
@@ -530,22 +604,20 @@ void PackageManagerGui::updatePageListWidget()
             itemText.replace(regExp2, QLatin1String("\\1 \\2"));
         }
 
-        QString icon;
+        QIcon icon;
         if (id < d->m_currentId) {
             // Completed pages
-            icon = QString::fromUtf8("☑ ");
+            icon = pageMarkerIcon(MarkerCompleted, dimmedMarkerColor, markerSize, dpr);
         } else if (id == d->m_currentId) {
             // Current page
-            icon = QString::fromUtf8("⦿ ");
+            icon = pageMarkerIcon(MarkerCurrent, markerColor, markerSize, dpr);
         } else {
             // Upcoming pages
-            icon = QString::fromUtf8("○ ");
+            icon = pageMarkerIcon(MarkerUpcoming, dimmedMarkerColor, markerSize, dpr);
         }
-        QString newTitle = itemText;
-        newTitle.prepend(icon);
 
-        QListWidgetItem *item = new QListWidgetItem(newTitle, m_pageListWidget);
-        item->setSizeHint(QSize(m_pageListWidget->width(), 30));
+        QListWidgetItem *item = new QListWidgetItem(icon, itemText, m_pageListWidget);
+        item->setSizeHint(QSize(m_pageListWidget->width() - 2 * m_pageListWidget->spacing(), 40));
 
         // Give visual indication about current & non-visited pages
         if (id == d->m_currentId) {
