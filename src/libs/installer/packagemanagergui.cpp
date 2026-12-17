@@ -618,7 +618,6 @@ void PackageManagerGui::updatePageListWidget()
 
         QListWidgetItem *item = new QListWidgetItem(icon, itemText, m_pageListWidget);
         item->setSizeHint(QSize(m_pageListWidget->width() - 2 * m_pageListWidget->spacing(), 40));
-
         // Give visual indication about current & non-visited pages
         if (id == d->m_currentId) {
             QFont currentItemFont = item->font();
@@ -3063,7 +3062,7 @@ void PerformInstallationPage::entering()
         QTimer::singleShot(30, packageManagerCore(), SLOT(runOfflineGenerator()));
     } else {
         setButtonText(QWizard::CommitButton, tr("&Install"));
-        setPageListTitle(tr("Installing %1").arg(productName()));
+        setPageListTitle(tr("Installing Components"));
 
         QTimer::singleShot(30, packageManagerCore(), SLOT(runInstaller()));
     }
